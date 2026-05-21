@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ширваншахи — Угадай флаг</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg, #0a1f44, #051225);
+    color: #fff;
+    text-align: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+
+  #infoBox {
+    background: rgba(8,17,34,0.6);
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    text-align: left;
+    margin-bottom: 16px;
+  }
+
+  #infoBox strong {
+    display: block;
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .carousel {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    height: 200px;
+    margin: 16px auto;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 22px rgba(0,0,0,.45);
+  }
+
+  .carousel img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+
+  .carousel img.active {
+    opacity: 1;
+  }
+
+  .controls-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  button.btn {
+    appearance: none;
+    cursor: pointer;
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 18px;
+    font-weight: 700;
+    background: #ffb300;
+    color: #072033;
+  }
+
+  #languageScreen {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .lang-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+    margin-top: 25px;
+  }
+
+  .lang-buttons button {
+    width: 220px;
+  }
+
+  /* Игра */
+  #gameArea {
+    display: none;
+    margin-top: 20px;
+  }
+
+  #flagImg {
+    width: 260px;
+    height: 170px;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 4px solid #fff;
+    margin: 24px auto;
+    box-shadow: 0 0 25px rgba(0,0,0,.6);
+  }
+
+  #buttons {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .btnAnswer {
+    width: 100%;
+    padding: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    background: rgba(255,255,255,.92);
+    border-radius: 14px;
+    border: none;
+    color: #071a33;
+    box-shadow: 0 6px 14px rgba(0,0,0,.35);
+    transition: .2s;
+  }
+
+  .btnAnswer:active { transform: scale(.97); }
+
+  .correctPop {
+    animation: popCorrect .35s ease;
+    background: #b5ffb5!important;
+  }
+
+  @keyframes popCorrect {
+    0% { transform: scale(1) }
+    50% { transform: scale(1.25) }
+    100% { transform: scale(1) }
+  }
+
+  .wrongShake {
+    animation: shake .4s ease;
+    background: #ffb5b5!important;
+  }
+
+  @keyframes shake {
+    0% { transform: translateX(0) }
+    25% { transform: translateX(-6px) }
+    50% { transform: translateX(6px) }
+    75% { transform: translateX(-6px) }
+    100% { transform: translateX(0) }
+  }
+
+  #message {
+    margin-top: 18px;
+    font-size: 26px;
+    min-height: 36px;
+    font-weight: 700;
+  }
+
+  /* Победа */
+  #winOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: .5s;
+    z-index: 999;
+  }
+
+  #winOverlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .winBox {
+    background: linear-gradient(135deg,#ffd24d,#ff9f1c);
+    color: #3a2400;
+    padding: 32px 26px;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.7);
+    animation: winPop .6s ease;
+    max-width: 320px;
+    width: 90%;
+  }
+
+  @keyframes winPop {
+    0% { transform: scale(.3) rotate(-10deg); opacity:0 }
+    60% { transform: scale(1.1) rotate(4deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  .winBox h2 { font-size: 36px; margin: 10px 0; }
+  .winBox p { font-size: 20px; margin-bottom: 18px; }
+  .winBox button {
+    background: #3a2400;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 22px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .crown {
+    font-size: 56px;
+    animation: float 1.8s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0) }
+    50% { transform: translateY(-12px) }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- Выбор языка -->
+<div class="container" id="languageScreen">
+  <h1 id="languageTitle">🌍 Выберите язык</h1>
+
+  <div class="lang-buttons">
+    <button class="btn" onclick="chooseLanguage('ru')">Русский</button>
+    <button class="btn" onclick="chooseLanguage('en')">English</button>
+    <button class="btn" onclick="chooseLanguage('az')">Azərbaycanca</button>
+  </div>
+</div>
+
+<div class="container" id="mainContent" style="display:none;">
+  <h1 id="mainTitle"></h1>
+
+  <!-- Карусель сверху -->
+  <div class="carousel" id="carousel">
+    <img src="https://azterra.az/wp-content/uploads/dostoprimechatelnosti-baku-oldcity.jpg" class="active" alt="">
+    <img src="https://portal.azertag.az/sites/default/files/shirvan5.JPG" alt="">
+    <img src="https://www.advantour.com/img/azarbaijan/baku/shirvanshah-palace1.jpg" alt="">
+  </div>
+
+  <div id="infoBox">
+    <strong id="infoTitle"></strong>
+    <div id="infoText"></div>
+  </div>
+
+  <div class="controls-row">
+    <button id="readBtn" class="btn"></button>
+    <button id="startBtn" class="btn" style="display:none;"></button>
+  </div>
+</div>
+
+<!-- Игра -->
+<div id="gameArea">
+  <img id="flagImg" src="" alt="flag">
+  <div id="buttons"></div>
+  <div id="message"></div>
+</div>
+
+<!-- Победа -->
+<div id="winOverlay">
+  <div class="winBox">
+    <div class="crown">👑</div>
+    <h2 id="winTitle"></h2>
+    <p id="winText"></p>
+    <button id="playAgainBtn" onclick="location.reload()"></button>
+  </div>
+</div>
+
+<script>
+const translations = {
+  ru: {
+    languageTitle: "🌍 Выберите язык",
+    mainTitle: "Ширваншахи",
+    infoTitle: "Информация",
+    infoText: `Ширваншахи — династия, правившая в Ширване, на территории современного Азербайджана, с XI по XVI века. Они были известны как мудрые правители, которые заботились о развитии культуры, архитектуры и торговли в регионе.
+
+Ширваншахи активно строили дворцы, мечети, бани и караван-сараи, способствуя процветанию города и укреплению его статуса в Кавказском регионе.
+
+Дворец Ширваншахов в Баку, расположенный в сердце старого города Ичери-Шехер, является ярким примером архитектуры и искусства того времени. Он был построен в XV веке и представлял собой комплекс зданий, включавший главный дворец, мечеть, баню, павильоны и крепостные стены.
+
+В архитектуре дворца сочетаются элементы восточной и местной традиционной архитектуры: изящные резные каменные детали, узорчатые арки, внутренние дворики и миниатюрные башни.
+
+Дворец Ширваншахов был не только резиденцией правителей, но и центром культурной жизни, где собирались поэты, художники и учёные. Сегодня это один из самых посещаемых исторических памятников Баку.`,
+    readBtn: "Узнать про Ширваншахов",
+    reading: "Читаю...",
+    startBtn: "Начать игру",
+    correct: "Правильно! 👍",
+    wrong: "Неправильно 😢",
+    winTitle: "Победа!",
+    winText: "Ты отлично справился!",
+    playAgain: "Играть снова",
+    speechLang: "ru-RU",
+    countries: {
+      az: "Азербайджан",
+      tr: "Турция",
+      ru: "Россия",
+      ua: "Украина",
+      kz: "Казахстан",
+      us: "США",
+      gb: "Великобритания",
+      fr: "Франция",
+      de: "Германия",
+      jp: "Япония"
+    }
+  },
+
+  en: {
+    languageTitle: "🌍 Choose language",
+    mainTitle: "Shirvanshahs",
+    infoTitle: "Information",
+    infoText: `The Shirvanshahs were a dynasty that ruled Shirvan, in the territory of modern Azerbaijan, from the 11th to the 16th century. They were known as wise rulers who supported the development of culture, architecture and trade in the region.
+
+The Shirvanshahs actively built palaces, mosques, baths and caravanserais, helping the city prosper and strengthening its importance in the Caucasus region.
+
+The Palace of the Shirvanshahs in Baku, located in the heart of the Old City, Icherisheher, is a vivid example of the architecture and art of that period. It was built in the 15th century and included the main palace, a mosque, a bathhouse, pavilions and fortress walls.
+
+The architecture of the palace combines elements of Eastern and local traditional architecture: elegant carved stone details, patterned arches, inner courtyards and small towers.
+
+The Palace of the Shirvanshahs was not only the residence of rulers, but also a center of cultural life where poets, artists and scholars gathered. Today it is one of the most visited historical monuments of Baku.`,
+    readBtn: "Learn about the Shirvanshahs",
+    reading: "Reading...",
+    startBtn: "Start game",
+    correct: "Correct! 👍",
+    wrong: "Wrong 😢",
+    winTitle: "Victory!",
+    winText: "You did great!",
+    playAgain: "Play again",
+    speechLang: "en-US",
+    countries: {
+      az: "Azerbaijan",
+      tr: "Türkiye",
+      ru: "Russia",
+      ua: "Ukraine",
+      kz: "Kazakhstan",
+      us: "USA",
+      gb: "United Kingdom",
+      fr: "France",
+      de: "Germany",
+      jp: "Japan"
+    }
+  },
+
+  az: {
+    languageTitle: "🌍 Dil seçin",
+    mainTitle: "Şirvanşahlar",
+    infoTitle: "Məlumat",
+    infoText: `Şirvanşahlar XI–XVI əsrlərdə Şirvanda, müasir Azərbaycanın ərazisində hakimiyyətdə olmuş sülalədir. Onlar bölgədə mədəniyyətin, memarlığın və ticarətin inkişafına qayğı göstərən müdrik hökmdarlar kimi tanınırdılar.
+
+Şirvanşahlar saraylar, məscidlər, hamamlar və karvansaralar tikdirərək şəhərin inkişafına və Qafqaz regionundakı mövqeyinin güclənməsinə böyük töhfə vermişdilər.
+
+Bakıda, İçərişəhərin mərkəzində yerləşən Şirvanşahlar sarayı həmin dövrün memarlıq və incəsənətinin parlaq nümunəsidir. Saray XV əsrdə tikilmişdir və əsas saray binası, məscid, hamam, pavilyonlar və qala divarlarından ibarət kompleks olmuşdur.
+
+Sarayın memarlığında Şərq və yerli ənənəvi memarlıq elementləri birləşir: incə daş oyma detalları, naxışlı tağlar, daxili həyətlər və kiçik qüllələr.
+
+Şirvanşahlar sarayı yalnız hökmdarların iqamətgahı deyil, həm də şairlərin, rəssamların və alimlərin toplandığı mədəniyyət mərkəzi idi. Bu gün o, Bakının ən çox ziyarət olunan tarixi abidələrindən biridir.`,
+    readBtn: "Şirvanşahlar haqqında öyrən",
+    reading: "Oxuyuram...",
+    startBtn: "Oyuna başla",
+    correct: "Doğrudur! 👍",
+    wrong: "Səhvdir 😢",
+    winTitle: "Qələbə!",
+    winText: "Sən çox yaxşı bacardın!",
+    playAgain: "Yenidən oyna",
+    speechLang: "az-AZ",
+    countries: {
+      az: "Azərbaycan",
+      tr: "Türkiyə",
+      ru: "Rusiya",
+      ua: "Ukrayna",
+      kz: "Qazaxıstan",
+      us: "ABŞ",
+      gb: "Böyük Britaniya",
+      fr: "Fransa",
+      de: "Almaniya",
+      jp: "Yaponiya"
+    }
+  }
+};
+
+let currentLang = "ru";
+
+function t(key){
+  return translations[currentLang][key];
+}
+
+function chooseLanguage(lang){
+  currentLang = lang;
+  document.documentElement.lang = lang;
+
+  document.getElementById("languageScreen").style.display = "none";
+  document.getElementById("mainContent").style.display = "block";
+
+  applyTexts();
+}
+
+function applyTexts(){
+  document.getElementById("languageTitle").textContent = t("languageTitle");
+  document.getElementById("mainTitle").textContent = t("mainTitle");
+  document.getElementById("infoTitle").textContent = t("infoTitle");
+  document.getElementById("infoText").textContent = t("infoText");
+  document.getElementById("readBtn").textContent = t("readBtn");
+  document.getElementById("startBtn").textContent = t("startBtn");
+  document.getElementById("winTitle").textContent = t("winTitle");
+  document.getElementById("winText").textContent = t("winText");
+  document.getElementById("playAgainBtn").textContent = t("playAgain");
+}
+
+/* ===== Carousel ===== */
+(function(){
+  const imgs=document.querySelectorAll('#carousel img');
+  let i=0;
+  setInterval(()=>{
+    imgs[i].classList.remove('active');
+    i=(i+1)%imgs.length;
+    imgs[i].classList.add('active');
+  },3500);
+})();
+
+/* ===== SPEAKER ===== */
+const readBtn=document.getElementById('readBtn');
+const startBtn=document.getElementById('startBtn');
+const infoText=document.getElementById('infoText');
+
+readBtn.addEventListener('click',()=>{
+  readBtn.disabled=true;
+  readBtn.textContent=t("reading");
+
+  try {
+    window.speechSynthesis.cancel();
+  } catch(e) {}
+
+  const fullText = document.getElementById("mainTitle").innerText + ". " + infoText.innerText;
+
+  const utter=new SpeechSynthesisUtterance(fullText);
+  utter.lang=t("speechLang");
+
+  utter.onend=()=>{
+    readBtn.style.display='none';
+    startBtn.style.display='inline-block';
+  };
+
+  window.speechSynthesis.speak(utter);
+});
+
+startBtn.addEventListener('click', ()=>{
+  document.getElementById('mainContent').style.display='none';
+  document.getElementById('gameArea').style.display='block';
+  initGame();
+});
+
+/* ===== Игра — Угадай флаг ===== */
+const flagCodes=[
+ {img:"https://flagcdn.com/w320/az.png", code:"az"},
+ {img:"https://flagcdn.com/w320/tr.png", code:"tr"},
+ {img:"https://flagcdn.com/w320/ru.png", code:"ru"},
+ {img:"https://flagcdn.com/w320/ua.png", code:"ua"},
+ {img:"https://flagcdn.com/w320/kz.png", code:"kz"},
+ {img:"https://flagcdn.com/w320/us.png", code:"us"},
+ {img:"https://flagcdn.com/w320/gb.png", code:"gb"},
+ {img:"https://flagcdn.com/w320/fr.png", code:"fr"},
+ {img:"https://flagcdn.com/w320/de.png", code:"de"},
+ {img:"https://flagcdn.com/w320/jp.png", code:"jp"}
+];
+
+let correct=0;
+let used=[];
+
+function getCountry(code){
+  return translations[currentLang].countries[code];
+}
+
+function initGame(){
+  correct=0;
+  used=[];
+  newRound();
+}
+
+function newRound(){
+  document.getElementById("message").textContent="";
+
+  if(correct>=5){
+    setTimeout(()=>{
+      document.getElementById("winOverlay").classList.add("show");
+    },400);
+    return;
+  }
+
+  if(used.length===flagCodes.length) {
+    used=[];
+  }
+
+  let available=flagCodes.filter((_,i)=>!used.includes(i));
+  let real=available[Math.floor(Math.random()*available.length)];
+
+  used.push(flagCodes.indexOf(real));
+
+  const flagImg=document.getElementById("flagImg");
+  flagImg.src=real.img;
+  flagImg.style.display='block';
+
+  let options=[real.code];
+
+  while(options.length<3){
+    let r=flagCodes[Math.floor(Math.random()*flagCodes.length)].code;
+    if(!options.includes(r)) {
+      options.push(r);
+    }
+  }
+
+  options.sort(()=>Math.random()-0.5);
+
+  document.getElementById("buttons").innerHTML =
+    options.map(code =>
+      `<button class="btnAnswer" onclick="checkAnswer(this,'${code}','${real.code}')">${getCountry(code)}</button>`
+    ).join("");
+}
+
+function checkAnswer(btn, ans, real){
+  if(ans===real){
+    correct++;
+    btn.classList.add("correctPop");
+    document.getElementById("message").textContent=t("correct");
+  } else {
+    btn.classList.add("wrongShake");
+    document.getElementById("message").textContent=t("wrong");
+  }
+
+  setTimeout(newRound,700);
+}
+</script>
+
+</body>
+</html>
